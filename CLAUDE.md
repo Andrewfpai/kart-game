@@ -7,7 +7,7 @@ A just-for-fun 3D kart racing game that runs in the browser (Three.js r128). Wil
 
 ## Folder layout (D:\kart-game)
 - `public/index.html`: the whole game engine in one file (about 340 KB). Its main script is wrapped in `{ ... else { ... } }` blocks.
-- `public/maps/<id>.js`: 15 plug-in maps: savanna, canyon, autumn, coast, alpine, docks, rooftop, construction, steelworks, neon, kitchen, temple, castle, haunted, reef. The 10 older maps live inside index.html.
+- `public/maps/<id>.js`: plug-in maps: savanna, canyon, autumn, coast, alpine, docks, rooftop, construction, steelworks, neon, kitchen, temple, castle, haunted, reef, skysea, storm, cloudkingdom (long flights), abyss (long dives), fjord (fly → dive → fly chain), mars. The 10 older maps live inside index.html. `maps/toyroom-decor.js` adds the Toy Room decorations (hooked from the toyroom def's build/frame).
 - `public/assets/<id>/`: textures and models for each map. `public/lib/`: three.min.js and helpers.
 - `server.js` + `start-server.bat`: local Node server on port 8080. It serves `public/` and runs party rooms over WebSocket at `/ws`. On static hosting (GitHub Pages) party mode falls back to peer-to-peer (PeerJS) automatically.
 - `*.zip` files are old delivery bundles: do not commit them.
@@ -17,6 +17,9 @@ A just-for-fun 3D kart racing game that runs in the browser (Three.js r128). Wil
 - Hooks: `def.build(def)` runs after the map is built; `def.frame(dt)` runs every frame. Other fields: `def.real` (sky, sun, fog, exp, ground, road, scenery…) and `def.song`.
 - Engine names (scene, THREE helpers, roadY, triMat, etc.) are exposed on `window` through a getter bridge. Use them only inside `build()`/`frame()`, never at the top level of a map file.
 - Forks: `forks:[{a,b,hw,split,merge,routes:[{name,off,h,gaps,jumps,…}]}]`.
+- Zones (fly/dive): `zones:[{kind:'air'|'water',a,b,…}]`. Air cruise ≈ 36 m/s, water ≈ 29 m/s, so a 25-second zone needs about 900 m (air) / 730 m (water) of track.
+- Big maps (lap over ~1.4 km) are fine: the world edge (`LIMR`) grows to fit the track, and bots look ahead a fixed distance in metres. Things that move must be added on the first `frame()`, because still meshes are merged right after `build()`.
+- Quick check without playing: in the browser console, `startSolo('<id>')`, then call `step(1/60)` in a loop and watch the bots' `lap` and `idx`. Bots stuck against a wall show up as long runs of speed < 4.
 
 ## Running it
 - Easiest: double-click `start-server.bat`, then open http://localhost:8080.

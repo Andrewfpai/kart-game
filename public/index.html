@@ -1236,6 +1236,11 @@ THREE.RGBELoader = RGBELoader;
 <script src="maps/reef.js"></script>
 <script src="maps/skysea.js"></script>
 <script src="maps/storm.js"></script>
+<script src="maps/cloudkingdom.js"></script>
+<script src="maps/abyss.js"></script>
+<script src="maps/fjord.js"></script>
+<script src="maps/mars.js"></script>
+<script src="maps/toyroom-decor.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1387,6 +1392,7 @@ const MAPS=[
    propsAt:[{k:'bed',a:[165,-30],b:[163,38],head:'x0',grow:[-62,0,-6,6]},{k:'desk',a:[-162,26],b:[-162,-33],grow:[0,46,0,0],lamp:[-112,-20]},{k:'blocks',n:16},{k:'toys',n:12},{k:'rug',x:0,z:-20,r:75}],
    sky:0xfaf4ea,fog:[260,800],hemi:[0xfff6e8,0x8a6a4a],sun:0xfff1d6,ground:['#c9905a','#bf8650'],asphalt:'#454a54',roof:0xff7a1a,
    scenery:{kind:'none'},back:{kind:'room'},
+   build(def){if(window.TOYROOM_DECOR)window.TOYROOM_DECOR.build(def);},frame(dt){if(window.TOYROOM_DECOR&&window.TOYROOM_DECOR.frame)window.TOYROOM_DECOR.frame(dt);},   // toys and furniture from maps/toyroom-decor.js
    real:{sky:'room_env',sun:[-.25,.72,.65],ground:'floor',scenery:'none',back:'room',fog:0xd8ccbb,fogFar:2400,exp:1.0,light:[.85,1.45],sunC:0xfff6ec,hemiG:0xc4b4a2}},
   {id:'sky',name:'Sky Islands',tag:'Gaps',desc:'Floating islands above the clouds. The road has gaps: hit the ramps fast and fly across, or fall and lose time.',seed:223,
    ctrl:[[-120,-150],[-50,-152],[20,-148],[90,-130],[140,-95],[160,-40],[150,15],[110,40],[60,35],[20,60],[10,105],[-20,145],[-70,162],[-125,150],[-158,110],[-162,50],[-150,-5],[-160,-65],[-152,-118]],
@@ -1598,7 +1604,7 @@ function gridSlot(i){const r=i>>1,c=i&1,idx=(N-6-r*5-c*2)%N,p=P[idx],n=NR[idx],s
   return {x:p.x+n.x*s,z:p.z+n.z*s,h:HEAD[idx],idx};}
 // the centre line of a map, as evenly spaced points (also used for the map previews in the menu)
 function centreLine(def,n){return new THREE.CatmullRomCurve3(def.ctrl.map(([x,z])=>V(x,0,z)),true,'centripetal').getSpacedPoints(n).slice(0,n);}
-const LIM=196;
+const LIM=196;let LIMR=LIM;   // LIMR: this map's world edge (bigger maps push it out, see buildMap)
 
 /* ---------- scenery: what stands beside the track (solid) and far away (backdrop), per map theme ---------- */
 // place `count` things at random spots at least `clear` metres from the road edge
@@ -1758,6 +1764,7 @@ function buildMap(def){
   HEAD=T.map(t=>Math.atan2(t.x,t.z));
   TURN=P.map((p,i)=>angDiff(HEAD[(i+5)%N],HEAD[(i-5+N)%N]));                // how much the road bends here
   SPACING=curve.getLength()/N;
+  LIMR=LIM;for(const p of P)LIMR=Math.max(LIMR,Math.abs(p.x)+40,Math.abs(p.z)+40);   // the world edge sits at least 40 m past the track (big maps: Sky & Sea, Glacier Fjord ...)
   ctr=P.reduce((a,p)=>a.add(p),V(0,0,0)).multiplyScalar(1/N);
   CURV=TURN.map(t=>Math.abs(t)/(10*SPACING));                               // 1 / corner radius (bots use it)
   GRAV=def.grav||26;
@@ -2907,7 +2914,7 @@ class Kart{
     if(SURF)surfMove(this,dt,SF);   // STORM: wind shove, oil slide, gravel wobble
     if(this.pos.y<2.2)for(const c of colliders){const dx=this.pos.x-c.x,dz=this.pos.z-c.z,d=Math.hypot(dx,dz),m=c.r+1;
       if(d<m&&d>0){const nx=dx/d,nz=dz/d;this.pos.x=c.x+nx*m;this.pos.z=c.z+nz*m;this.bump(nx,nz);}}
-    const L=LIM-2;
+    const L=LIMR-2;
     if(this.pos.x>L){this.pos.x=L;this.bump(-1,0);}if(this.pos.x<-L){this.pos.x=-L;this.bump(1,0);}
     if(this.pos.z>L){this.pos.z=L;this.bump(0,-1);}if(this.pos.z<-L){this.pos.z=-L;this.bump(0,1);}
     { // walls at the road edge: real low walls on a bridge, an invisible wall on the ground (you can't leave the track onto the grass)
@@ -3180,7 +3187,7 @@ function brain(k,dt){
   const ai=k.ai,sp=Math.max(0,k.speed),skill=ai.skill;
   ai.wander=Math.max(-1,Math.min(1,ai.wander*(1-dt*.6)+r2(dt*2.5)));   // small human-like wobble
   // aim at a point ahead, cutting to the inside of the coming corner
-  const look=Math.round(6+sp*.35),ti=(k.idx+look)%N,bend=TURN[(k.idx+look+6)%N];
+  const look=Math.max(3,Math.round((6+sp*.35)*Math.min(1,1.6/SPACING))),ti=(k.idx+look)%N,bend=TURN[(k.idx+look+6)%N];   // (look ahead about the same distance in metres on every map: big maps space their track samples further apart)
   let lat=ai.lane+ai.wander*2*(1.15-skill)+Math.sign(bend)*Math.min(4.5,Math.abs(bend)*12)*(k.drift?.15:1);   // drifting: stay off the inside wall
   lat=Math.max(-(HW-2.2),Math.min(HW-2.2,lat));
   if(FORKS.length){ // forks: pick a road a little before each one (keep it once inside), then follow that road
