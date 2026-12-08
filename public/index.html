@@ -56,7 +56,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;color:#fff;fon
 .mute:focus-visible{outline:3px solid #fff}
 #wrong{position:fixed;left:50%;top:40%;transform:translateX(-50%);background:#e8343f;padding:8px 20px;border-radius:999px;font-size:30px;display:none}
 </style>
-<div class="panel lapbox"><div class="pos big"><b id="pos" style="font-weight:400">1</b><sup id="suf">st</sup><span id="posOf">/ 8</span></div><div class="lap big">Lap <b id="lap">1</b>/3 <small id="gpRound"></small></div><div class="time" id="time">0:00.00</div><small id="best">Best lap –</small></div>
+<div class="panel lapbox"><div class="pos big"><b id="pos" style="font-weight:400">1</b><sup id="suf">st</sup><span id="posOf">/ 8</span></div><div class="lap big">Lap <b id="lap">1</b>/<span id="lapsOf">3</span> <small id="gpRound"></small></div><div class="time" id="time">0:00.00</div><small id="best">Best lap –</small></div>
 <canvas class="panel" id="map" width="300" height="300" aria-label="Track map"></canvas>
 <div class="note big" id="note"></div>
 <div class="note big" id="count"></div>
@@ -182,15 +182,16 @@ kbd{display:inline-block;background:#eef2f8;border:1px solid #cfd8e6;border-bott
     <p class="step">Solo</p>
     <h1 class="big">How do you want to race?</h1>
     <fieldset class="modes" id="modeSet"><legend>Mode</legend>
-      <label><input type="radio" name="mode" value="race" checked> <span><b>Single race</b><small>One map, 3 laps, you against 7 bots.</small></span></label>
+      <label><input type="radio" name="mode" value="race" checked> <span><b>Single race</b><small>One map against the bots. Choose how many bots and laps below.</small></span></label>
       <label><input type="radio" name="mode" value="gp"> <span><b>Grand Prix</b><small>Several races in a row. Points for every finish, a podium at the end.</small></span></label>
       <label><input type="radio" name="mode" value="tt"> <span><b>Time Trial</b><small>Just you and the ghost of your best race, all 3 laps. No bots, no items.</small></span></label>
     </fieldset>
-    <fieldset class="seg" id="diffSet"><legend>Bots</legend>
+    <fieldset class="seg" id="diffSet"><legend>Bot skill</legend>
       <label><input type="radio" name="diff" value="easy"><span>Easy</span></label>
       <label><input type="radio" name="diff" value="normal" checked><span>Normal</span></label>
       <label><input type="radio" name="diff" value="hard"><span>Hard</span></label>
     </fieldset>
+    <div id="countSet"></div>
     <button class="btn big" id="setupNext">Next</button>
     <button class="btn2" data-back="scrTitle">Back</button>
   </section>
@@ -4046,9 +4047,11 @@ function drawMap(){
   for(const b of karts)if(b!==player&&!b.gone)dot(b,7);viewMap();dot(player,11);}   // VIEW: ghost dot
 
 /* ---------- race flow: ready -> countdown -> race -> done ---------- */
-const LAPS=3;
+const clampBots=v=>Math.max(0,Math.min(7,Math.round(+v)||0)),clampLaps=v=>Math.max(1,Math.min(10,Math.round(+v)||3));   // bots 0 to 7, laps 1 to 10
+let LAPS=3;   // laps in this race: chosen on the Solo setup screen or by the party host (Time Trial is always 3)
 // saved settings: bot difficulty, music, the last Grand Prix list
-const SET=(()=>{const d={diff:'normal',music:true,gfx:'vlow',gp:{n:4,maps:[]}};try{return Object.assign(d,JSON.parse(localStorage.getItem('kart-set'))||{});}catch(e){return d;}})();
+const SET=(()=>{const d={diff:'normal',music:true,gfx:'vlow',gp:{n:4,maps:[]},bots:7,laps:3};let o=d;try{o=Object.assign(d,JSON.parse(localStorage.getItem('kart-set'))||{});}catch(e){}
+  o.bots=clampBots(o.bots);o.laps=clampLaps(o.laps);return o;})();
 const saveSet=()=>{try{localStorage.setItem('kart-set',JSON.stringify(SET));}catch(e){}};
 
 /* ---------- graphics quality: Very Low (the default, smoothest) .. High (prettiest) ----------
@@ -4144,9 +4147,10 @@ const fmt=t=>{if(!t)return '–';const m=Math.floor(t/60),s=(t%60).toFixed(2).pa
 const ord=n=>n===1?'st':n===2?'nd':n===3?'rd':'th';
 // grid order: you in slot PLAYER_SLOT, bots fill the rest in skill order (best at the front)
 // party: bots at the front in skill order, people at the back
-function gridOrder(){const out=new Map();let s=0;
-  if(karts.filter(k=>!k.isBot).length<=1){for(const k of karts){if(k===player){out.set(k,PLAYER_SLOT);continue;}if(s===PLAYER_SLOT)s++;out.set(k,s++);}return out;}
-  for(const k of karts)if(k.isBot)out.set(k,s++);for(const k of karts)if(!k.isBot)out.set(k,s++);return out;}
+function gridOrder(){const out=new Map();let s=0;const on=karts.filter(k=>!k.gone),off=karts.filter(k=>k.gone);
+  if(on.filter(k=>!k.isBot).length<=1){const ps=Math.min(PLAYER_SLOT,on.length-1);   // fewer bots: you still start behind all of them, with no empty spots
+    for(const k of on){if(k===player){out.set(k,ps);continue;}if(s===ps)s++;out.set(k,s++);}if(s===ps)s++;for(const k of off)out.set(k,s++);return out;}
+  for(const k of on)if(k.isBot)out.set(k,s++);for(const k of on)if(!k.isBot)out.set(k,s++);for(const k of off)out.set(k,s++);return out;}
 function startRace(){
   noteT=0;{const ne=$('note');if(ne)ne.className='note big';}zoneMsgClear();zcShowAll();   // no hint left over from the last race
   if(gfxReady){if(gfxLevel()==='high'||currentMap.real)setMats(true);pipeFix();}   // karts made since the last change get the right look too
@@ -4161,7 +4165,7 @@ function startRace(){
   if(MODE==='tt'){for(const k of karts)if(k!==player){k.gone=true;k.root.visible=false;}for(const b of boxes){b.t=1e9;b.m.visible=false;}}
   ghostRec=MODE==='tt'?[ghostSample(0)]:[];ghostRecT=0;ghostData=MODE==='tt'?ghostOf(currentMap.id):null;   // the recording starts on your grid spot
   viewGhostStart();   // VIEW: ghost in every solo race
-  $('posOf').textContent='/ '+karts.filter(k=>!k.gone).length;
+  $('posOf').textContent='/ '+karts.filter(k=>!k.gone).length;$('lapsOf').textContent=LAPS;
   $('gpRound').textContent=MODE==='gp'&&GP?`· Race ${GP.round+1}/${GP.maps.length}`:MODE==='tt'?'· Time Trial':'';
   musicStart(currentMap);
   raceT=0;countT=3;state='count';
@@ -4203,7 +4207,7 @@ function gpAward(){standings().forEach((k,i)=>{GP.points[karts.indexOf(k)]=(GP.p
 function gpNext(){ // solo, or the host: next race or the podium
   if(!GP)return;gpAward();
   if(GP.round>=GP.maps.length-1){GP.done=true;if(net.on)netSend({t:'gpend',gp:GP});showPodium();return;}
-  GP.round++;if(net.on){net.zseed=Math.floor(Math.random()*1e9);netSend({t:'start',roster:net.roster,map:GP.maps[GP.round],gp:GP,diff:raceDiff,zs:net.zseed});startParty(net.roster,GP.maps[GP.round],GP);}
+  GP.round++;if(net.on){net.zseed=Math.floor(Math.random()*1e9);netSend({t:'start',roster:net.roster,map:GP.maps[GP.round],gp:GP,diff:raceDiff,zs:net.zseed,bots:lobbyCfg.bots,laps:lobbyCfg.laps});startParty(net.roster,GP.maps[GP.round],GP,null,lobbyCfg.bots,lobbyCfg.laps);}
   else{loadMap(GP.maps[GP.round]);startRace();}}
 function showPodium(){
   state='done';$('results').classList.add('hide');closePause();
@@ -5140,7 +5144,7 @@ function netMsg(m){
     case 'error':partyStatus(m.msg,true);if(!net.id){try{net.close();}catch(e){}resetNet();}break;
     case 'left':{const k=karts.find(x=>x.netId===m.id&&!x.isBot);if(k&&net.started){k.gone=true;k.root.visible=false;}break;}
     case 'hostleft':leaveParty(m.lost?'Lost the connection to the party.':'The host left, so the party has ended.');break;
-    case 'start':if(m.from===net.host){$('podium').classList.add('hide');net.zseed=m.zs;startParty(m.roster,m.map,m.gp,m.diff);}break;
+    case 'start':if(m.from===net.host){$('podium').classList.add('hide');net.zseed=m.zs;startParty(m.roster,m.map,m.gp,m.diff,m.bots,m.laps);}break;
     case 'gpend':if(m.from===net.host&&m.gp){GP=m.gp;showPodium();}break;
     case 'lobby':if(m.from===net.host){lobbyMap=m.map;hostInLobby=!!m.open;if(m.cfg)lobbyCfg=m.cfg;if(m.open)$('podium').classList.add('hide');if(m.open&&state!=='count'&&state!=='race'){toGrid();showScreen('scrLobby');}else if(onScreen('scrLobby'))showLobby();}break;
     case 'st':if(net.started)for(const a of m.k)applyState(a);break;
@@ -5159,15 +5163,16 @@ function toGrid(){state='ready';$('results').classList.add('hide');for(const k o
   resetCones();resetItems();skids.clear();snapCam();}
 
 // who drives which kart: humans take the first karts (join order), bots the rest
-function setupKarts(roster){
+function setupKarts(roster,bots=7){
   karts.forEach((k,i)=>{k.isBot=i>0;k.mine=true;k.netId='b'+i;k.gone=false;k.net=null;k.name=ROSTER[i][0];});
   if(roster){roster.forEach((h,i)=>{if(i<8){karts[i].isBot=false;karts[i].netId=h.id;karts[i].name=h.name;}});
     for(const k of karts)k.mine=isHost()?(k.isBot||k.netId===net.id):k.netId===net.id;
     player=karts.find(k=>k.netId===net.id)||karts[0];}
   else player=karts[0];
-  for(const k of karts){if(k.tag){k.root.remove(k.tag);k.tag=null;}if(k!==player){k.tag=nameTag(k.name,k.hex);k.root.add(k.tag);}}
+  let nb=0;for(const k of karts)if(k.isBot&&nb++>=clampBots(bots)){k.gone=true;k.root.visible=false;}   // only the chosen number of bots race (the first ones, in grid order)
+  for(const k of karts){if(k.tag){k.root.remove(k.tag);k.tag=null;}if(k!==player&&!k.gone){k.tag=nameTag(k.name,k.hex);k.root.add(k.tag);}}
 }
-function startParty(roster,map,gp,diff){hostInLobby=false;setupKarts(roster);net.started=true;MODE=gp?'gp':'race';GP=gp?JSON.parse(JSON.stringify(gp)):null;
+function startParty(roster,map,gp,diff,bots,laps){hostInLobby=false;setupKarts(roster,bots??7);LAPS=clampLaps(laps??3);net.started=true;MODE=gp?'gp':'race';GP=gp?JSON.parse(JSON.stringify(gp)):null;
   if(diff)raceDiff=diff;loadMap(map);startRace();}
 
 /* ---------- party mode: sending and receiving kart states ---------- */
@@ -5212,7 +5217,7 @@ function netTick(dt){
 
 /* ---------- menus: title, map choice, multiplayer, lobby, controls ---------- */
 const menuEl=$('menu');let lobbyMap='sunny',hostInLobby=false,soloMode='race';
-let lobbyCfg={mode:'race',diff:SET.diff,gp:{n:SET.gp.n,maps:SET.gp.maps.slice()}};   // the host's party settings (guests get a copy)
+let lobbyCfg={mode:'race',diff:SET.diff,gp:{n:SET.gp.n,maps:SET.gp.maps.slice()},bots:SET.bots,laps:SET.laps};   // the host's party settings (guests get a copy)
 const sendLobby=open=>netSend({t:'lobby',map:lobbyMap,open,cfg:lobbyCfg});
 // the Grand Prix list editor: number of races (3 to 12), the maps in order, random fill, clear
 function gpEditor(box,cfg,editable,onChange){const n=cfg.n,maps=cfg.maps.slice(0,n);
@@ -5227,21 +5232,30 @@ function gpEditor(box,cfg,editable,onChange){const n=cfg.n,maps=cfg.maps.slice(0
 function gpAdd(cfg,id){if(cfg.maps.length>=cfg.n){if(cfg.n>=12)return;cfg.n++;}cfg.maps.push(id);}
 function showGPSetup(){gpEditor($('gpEdit'),SET.gp,true,()=>{saveSet();showGPSetup();});
   mapCards($('gpCards'),null,id=>{gpAdd(SET.gp,id);saveSet();showGPSetup();},false);}
-function startSoloGP(){if(net.on)leaveParty(null,true);setupKarts(null);MODE='gp';raceDiff=SET.diff;
+function startSoloGP(){if(net.on)leaveParty(null,true);setupKarts(null,SET.bots);MODE='gp';LAPS=SET.laps;raceDiff=SET.diff;
   GP={maps:gpFill(SET.gp),round:0,points:new Array(8).fill(0)};$('podium').classList.add('hide');loadMap(GP.maps[0]);startRace();}
 const onScreen=id=>!menuEl.classList.contains('hide')&&!$(id).hidden;
 function showScreen(id){
   menuEl.classList.remove('hide');document.body.classList.add('inmenu');$('results').classList.add('hide');$('pause').classList.add('hide');$('podium').classList.add('hide');paused=false;musicStop();
   for(const sc of menuEl.querySelectorAll('.scr'))sc.hidden=sc.id!==id;
   if(id==='scrMap'){mapCards($('mapCards'),currentMap?currentMap.id:'sunny',startSolo,false);$('mapStep').textContent=soloMode==='tt'?'Time Trial':'Single race';}
-  if(id==='scrSetup'){for(const r of document.querySelectorAll('input[name=mode]'))r.checked=r.value===soloMode;for(const r of document.querySelectorAll('input[name=diff]'))r.checked=r.value===SET.diff;setupModeChanged();}
+  if(id==='scrSetup'){for(const r of document.querySelectorAll('input[name=mode]'))r.checked=r.value===soloMode;for(const r of document.querySelectorAll('input[name=diff]'))r.checked=r.value===SET.diff;showCountSet();setupModeChanged();}
   if(id==='scrGP')showGPSetup();
   if(id==='scrMulti'){try{$('pName').value=$('pName').value||localStorage.getItem('kart-name')||'';}catch(e){}partyStatus('');partyModes();}
   if(id==='scrLobby')showLobby();
   const first=$(id).querySelector('button:not([disabled]),input');if(first&&!touchUI)first.focus({preventScroll:true});}
 function hideMenu(){menuEl.classList.add('hide');document.body.classList.remove('inmenu');}
-function startSolo(id){if(net.on)leaveParty(null,true);setupKarts(null);MODE=soloMode;GP=null;raceDiff=SET.diff;loadMap(id);startRace();}
-function setupModeChanged(){const m=document.querySelector('input[name=mode]:checked').value;for(const r of document.querySelectorAll('input[name=diff]'))r.disabled=m==='tt';}
+function startSolo(id){if(net.on)leaveParty(null,true);setupKarts(null,soloMode==='tt'?7:SET.bots);MODE=soloMode;LAPS=MODE==='tt'?3:SET.laps;GP=null;raceDiff=SET.diff;loadMap(id);startRace();}
+function setupModeChanged(){const m=document.querySelector('input[name=mode]:checked').value;for(const r of document.querySelectorAll('input[name=diff]'))r.disabled=m==='tt';
+  const cs=$('countSet');if(cs)cs.hidden=m==='tt';}   // Time Trial: no bots and always 3 laps
+// how many bots (0 to 7) and laps (1 to 10): two rows of − / + buttons. maxBots: in a party, people take some of the 8 places
+function countEditor(box,cfg,maxBots,onChange){cfg.bots=clampBots(cfg.bots??7);cfg.laps=clampLaps(cfg.laps??3);const nb=Math.min(cfg.bots,maxBots);
+  box.innerHTML=`<div class="gpbar"><span class="lbl">Bots</span><button class="btn2 small" data-c="b-" aria-label="One bot fewer">−</button><b class="n">${nb}</b><button class="btn2 small" data-c="b+" aria-label="One more bot">+</button></div>
+    <div class="gpbar"><span class="lbl">Laps</span><button class="btn2 small" data-c="l-" aria-label="One lap fewer">−</button><b class="n">${cfg.laps}</b><button class="btn2 small" data-c="l+" aria-label="One more lap">+</button></div>`;
+  box.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.c;
+    if(a==='b-')cfg.bots=clampBots(Math.min(cfg.bots,maxBots)-1);if(a==='b+')cfg.bots=clampBots(Math.min(maxBots,cfg.bots+1));
+    if(a==='l-')cfg.laps=clampLaps(cfg.laps-1);if(a==='l+')cfg.laps=clampLaps(cfg.laps+1);onChange();}));}
+function showCountSet(){const cs=$('countSet');if(cs)countEditor(cs,SET,7,()=>{saveSet();showCountSet();});}
 // map cards with a drawing of each track and your best lap there
 const kmCache={};function trackKm(m){if(!kmCache[m.id]){const p=centreLine(m,300);let L=0;for(let i=0;i<p.length;i++)L+=p[i].distanceTo(p[(i+1)%p.length]);kmCache[m.id]=(L/1000).toFixed(1);}return kmCache[m.id];}
 function mapCards(box,selected,onPick,readOnly){
@@ -5269,22 +5283,23 @@ function showLobby(){
   $('pList').innerHTML=net.members.map((m,i)=>`<li><i class="dot" style="background:${karts[Math.min(i,7)].hex}"></i>${esc(m.name)}${m.id===net.host?' <small>host</small>':''}${m.id===net.id?' <small>you</small>':''}</li>`).join('');
   const c=lobbyCfg,gp=c.mode==='gp',box=$('lobbySet');
   if(isHost()){box.innerHTML=`<fieldset class="seg"><legend>Mode</legend><label><input type="radio" name="lmode" value="race"${gp?'':' checked'}><span>Single race</span></label><label><input type="radio" name="lmode" value="gp"${gp?' checked':''}><span>Grand Prix</span></label></fieldset>
-      <fieldset class="seg"><legend>Bots</legend>${['easy','normal','hard'].map(d=>`<label><input type="radio" name="ldiff" value="${d}"${c.diff===d?' checked':''}><span>${d[0].toUpperCase()+d.slice(1)}</span></label>`).join('')}</fieldset><div id="lgp"></div>`;
+      <fieldset class="seg"><legend>Bot skill</legend>${['easy','normal','hard'].map(d=>`<label><input type="radio" name="ldiff" value="${d}"${c.diff===d?' checked':''}><span>${d[0].toUpperCase()+d.slice(1)}</span></label>`).join('')}</fieldset><div id="lcount"></div><div id="lgp"></div>`;
+    countEditor($('lcount'),c,8-Math.min(8,net.members.length),()=>{SET.bots=c.bots;SET.laps=c.laps;saveSet();sendLobby(true);showLobby();});
     box.querySelectorAll('input[name=lmode]').forEach(r=>r.addEventListener('change',()=>{c.mode=r.value;sendLobby(true);showLobby();}));
     box.querySelectorAll('input[name=ldiff]').forEach(r=>r.addEventListener('change',()=>{c.diff=r.value;sendLobby(true);}));
     if(gp)gpEditor($('lgp'),c.gp,true,()=>{sendLobby(true);showLobby();});}
-  else{box.innerHTML=`<p class="lobbyinfo">${gp?`Grand Prix, ${c.gp.n} races`:'Single race'} · Bots: ${c.diff[0].toUpperCase()+c.diff.slice(1)}</p><div id="lgp"></div>`;if(gp)gpEditor($('lgp'),c.gp,false);}
+  else{box.innerHTML=`<p class="lobbyinfo">${gp?`Grand Prix, ${c.gp.n} races`:'Single race'} · ${Math.min(clampBots(c.bots??7),8-Math.min(8,net.members.length))} bots · Bot skill: ${c.diff[0].toUpperCase()+c.diff.slice(1)} · ${clampLaps(c.laps??3)} laps</p><div id="lgp"></div>`;if(gp)gpEditor($('lgp'),c.gp,false);}
   $('lobbyMapLabel').textContent=isHost()?(gp?'Click maps to add them to the Grand Prix':'Choose the map'):(gp?'':'Map (the host chooses)');
   $('lobbyMaps').hidden=!isHost()&&gp;
   mapCards($('lobbyMaps'),gp?null:lobbyMap,id=>{if(gp)gpAdd(c.gp,id);else lobbyMap=id;sendLobby(true);showLobby();},!isHost());
   $('pStart').hidden=!isHost();$('pWait').hidden=isHost();
-  const who=net.members.length>1?`${net.members.length} players + ${8-Math.min(8,net.members.length)} bots`:'just you + 7 bots';
+  const nb=Math.min(clampBots(c.bots??7),8-Math.min(8,net.members.length)),who=(net.members.length>1?`${net.members.length} players`:'just you')+` + ${nb} bot${nb===1?'':'s'} · ${clampLaps(c.laps??3)} laps`;
   $('pStart').textContent=(gp?'Start Grand Prix':'Start race')+` (${who})`;}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function hostStart(){if(!isHost())return;const roster=net.members.map(m=>({id:m.id,name:m.name}));net.roster=roster;raceDiff=lobbyCfg.diff;
   net.zseed=Math.floor(Math.random()*1e9);
-  if(lobbyCfg.mode==='gp'){const gp={maps:gpFill(lobbyCfg.gp),round:0,points:new Array(8).fill(0)};netSend({t:'start',roster,map:gp.maps[0],gp,diff:raceDiff,zs:net.zseed});startParty(roster,gp.maps[0],gp,raceDiff);}
-  else{netSend({t:'start',roster,map:lobbyMap,diff:raceDiff,zs:net.zseed});startParty(roster,lobbyMap,null,raceDiff);}}
+  if(lobbyCfg.mode==='gp'){const gp={maps:gpFill(lobbyCfg.gp),round:0,points:new Array(8).fill(0)};netSend({t:'start',roster,map:gp.maps[0],gp,diff:raceDiff,zs:net.zseed,bots:lobbyCfg.bots,laps:lobbyCfg.laps});startParty(roster,gp.maps[0],gp,raceDiff,lobbyCfg.bots,lobbyCfg.laps);}
+  else{netSend({t:'start',roster,map:lobbyMap,diff:raceDiff,zs:net.zseed,bots:lobbyCfg.bots,laps:lobbyCfg.laps});startParty(roster,lobbyMap,null,raceDiff,lobbyCfg.bots,lobbyCfg.laps);}}
 $('soloBtn').addEventListener('click',()=>showScreen('scrSetup'));
 for(const r of document.querySelectorAll('input[name=mode]'))r.addEventListener('change',setupModeChanged);
 $('setupNext').addEventListener('click',()=>{soloMode=document.querySelector('input[name=mode]:checked').value;SET.diff=document.querySelector('input[name=diff]:checked').value;saveSet();
