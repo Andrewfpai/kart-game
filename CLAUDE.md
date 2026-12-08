@@ -20,6 +20,7 @@ A just-for-fun 3D kart racing game that runs in the browser (Three.js r128). Wil
 - Zones (fly/dive): `zones:[{kind:'air'|'water',a,b,…}]`. Air cruise ≈ 36 m/s, water ≈ 29 m/s, so a 25-second zone needs about 900 m (air) / 730 m (water) of track.
 - Big maps (lap over ~1.4 km) are fine: the world edge (`LIMR`) grows to fit the track, and bots look ahead a fixed distance in metres. Things that move must be added on the first `frame()`, because still meshes are merged right after `build()`.
 - Quick check without playing: in the browser console, `startSolo('<id>')`, then call `step(1/60)` in a loop and watch the bots' `lap` and `idx`. Bots stuck against a wall show up as long runs of speed < 4.
+- Race length (Laps / 2 / 3 / 5 min) turns minutes into laps with the `LAPSEC` table in index.html (seconds per lap for each map, bots on Normal). When you add a map, measure a bot lap and add it there; a missing map falls back to its length ÷ 30 m/s.
 
 ## Running it
 - Easiest: double-click `start-server.bat`, then open http://localhost:8080.
