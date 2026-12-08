@@ -51,7 +51,7 @@ function glassTunnel(i0,i1,glassM,steelM,ledM,ribs,leds){const R=HW+2.8,seg=18,p
   for(let j=0;j<=len;j++){const i=(i0+j)%N,p=P[i],n=NR[i];
     for(let k=0;k<=seg;k++){const t=k/seg*PI,c=Math.cos(t),s=Math.sin(t);pos.push(p.x+n.x*R*c,p.y+R*s*.92,p.z+n.z*R*c);nor.push(n.x*c,s,n.z*c);}
     if(j){const a=(j-1)*(seg+1),b=j*(seg+1);for(let k=0;k<seg;k++)idx.push(a+k,b+k,a+k+1,b+k,b+k+1,a+k+1);}
-    if(j%7===0)ribs.push(i);if(j%2===0)for(const s of [1,-1])leds.push([p.x+n.x*s*(HW+.6),p.y+.12,p.z+n.z*s*(HW+.6),HEAD[i]]);rows++;}
+    if(j%7===0||j===len)ribs.push([i,j===0||j===len]);if(j%2===0)for(const s of [1,-1])leds.push([p.x+n.x*s*(HW+.6),p.y+.12,p.z+n.z*s*(HW+.6),HEAD[i]]);rows++;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);
   const m=new THREE.Mesh(g,glassM);m.renderOrder=2;world.add(m);
   // the low steel kerb the glass stands on
@@ -59,9 +59,9 @@ function glassTunnel(i0,i1,glassM,steelM,ledM,ribs,leds){const R=HW+2.8,seg=18,p
     if(j){const a=(j-1)*8,b=j*8;for(const q of [0,4])for(let e=0;e<3;e++)ki.push(a+q+e,b+q+e,b+q+e+1,a+q+e,b+q+e+1,a+q+e+1);}}
   const kg=new THREE.BufferGeometry();kg.setAttribute('position',new THREE.Float32BufferAttribute(kp,3));kg.setIndex(ki);kg.computeVertexNormals();
   const km=new THREE.Mesh(kg,steelM);km.material.side=THREE.DoubleSide;km.castShadow=km.receiveShadow=true;world.add(km);}
-function glassMat(){const m=new THREE.MeshPhysicalMaterial({color:0xc8f2ff,roughness:.04,metalness:0,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false,envMapIntensity:1.6,clearcoat:1,clearcoatRoughness:.02});
+function glassMat(){const m=new THREE.MeshPhysicalMaterial({color:0xe4fbff,roughness:.03,metalness:0,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false,envMapIntensity:1.6,clearcoat:1,clearcoatRoughness:.02});
   m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-    float fr=pow(1.0-abs(dot(normalize(vViewPosition),normal)),3.0);diffuseColor.a=mix(diffuseColor.a,.75,fr);   // glass looks clearer face-on, shinier at a slant`);};
+    float fr=pow(1.0-abs(dot(normalize(vViewPosition),normal)),4.0);diffuseColor.a=mix(diffuseColor.a,.42,fr);   // glass looks clearer face-on, shinier at a slant`);};
   m.customProgramCacheKey=()=>'reefglass';m.userData.noPipe=false;return m;}
 
 // ---------- coral, sponges and reef rocks ----------
@@ -113,7 +113,10 @@ function build(def){const S=def._s={};seed=271;track(def);
   const ribs=[],leds=[];
   for(const [a,b] of [[[-40,-155],[70,-138]],[[31,82],[-10,160]],[[-161,92],[-160,30]]])glassTunnel(near(...a),near(...b),glassM,steelM,ledM,ribs,leds);
   const ribG=new THREE.TorusGeometry(HW+2.8,.22,8,40,PI),o=new THREE.Object3D(),R=HW+2.8;
-  const rim=new THREE.InstancedMesh(ribG,steelM,ribs.length);ribs.forEach((i,k)=>{o.position.copy(P[i]);o.rotation.set(0,HEAD[i]+PI/2,0);o.scale.set(1,.92,1);o.updateMatrix();rim.setMatrixAt(k,o.matrix);});rim.castShadow=true;world.add(rim);
+  // each rib is a half-ring across the road (local x = across, since rotation.y=HEAD puts local +z along the road): legs stand just outside both edges
+  const rim=new THREE.InstancedMesh(ribG,steelM,ribs.length);ribs.forEach(([i,end],k)=>{o.position.copy(P[i]);o.rotation.set(0,HEAD[i],0);o.scale.set(1,.92,end?2.4:1);o.updateMatrix();rim.setMatrixAt(k,o.matrix);});rim.castShadow=true;world.add(rim);
+  // portal frames at each tunnel mouth: a thick steel ring so the entrances read as deliberate
+  const portG=new THREE.TorusGeometry(R+.15,.5,10,40,PI),port=new THREE.InstancedMesh(portG,steelM,ribs.filter(r=>r[1]).length);let pk=0;ribs.forEach(([i,end])=>{if(!end)return;o.position.copy(P[i]);o.rotation.set(0,HEAD[i],0);o.scale.set(1,.92,1);o.updateMatrix();port.setMatrixAt(pk++,o.matrix);});port.castShadow=true;world.add(port);
   const ledI=new THREE.InstancedMesh(new THREE.BoxGeometry(.25,.08,SPACING*1.8),ledM,leds.length);leds.forEach(([x,y,z,h],k)=>{o.position.set(x,y,z);o.rotation.set(0,h,0);o.scale.set(1,1,1);o.updateMatrix();ledI.setMatrixAt(k,o.matrix);});world.add(ledI);
 
   // guide lanterns along the road edges (they also make the road easy to read in the blue)
@@ -130,7 +133,7 @@ function build(def){const S=def._s={};seed=271;track(def);
     {g:fanG(),m:fanM,cols:[0xb04aa0,0xd65a4a,0xe8a33c,0x7a5ad0],s:[.8,1.5]}];
   const spots=kinds.map(()=>[]),rocks=[];let clusters=0;
   for(let t=0;t<900&&clusters<60;t++){const x=r2(220),z=r2(220);if(!offRoad(x,z,5))continue;clusters++;
-    const nr=1+Math.floor(rnd()*3);for(let q=0;q<nr;q++){const rx=x+r2(4),rz=z+r2(4),s=1+rnd()*1.8;rocks.push([rx,s*.35,rz,rnd()*TAU,s]);if(distToTrack(rx,rz)<HW+10)colliders.push({x:rx,z:rz,r:1.5*s});}
+    const nr=1+Math.floor(rnd()*3);for(let q=0;q<nr;q++){const rx=x+r2(4),rz=z+r2(4),s=1+rnd()*1.8,ra=rnd()*TAU;if(!offRoad(rx,rz,1.9*s+1))continue;rocks.push([rx,s*.35,rz,ra,s]);if(distToTrack(rx,rz)<HW+10)colliders.push({x:rx,z:rz,r:1.5*s});}
     const nc=8+Math.floor(rnd()*12);for(let q=0;q<nc;q++){const a=rnd()*TAU,d=1+rnd()*7,cx=x+Math.cos(a)*d,cz=z+Math.sin(a)*d;if(!offRoad(cx,cz,2.5))continue;const k=Math.floor(rnd()*5);spots[k].push([cx,cz,rnd()*TAU]);}}
   for(let t=0;t<500;t++){const x=r2(230),z=r2(230);if(!offRoad(x,z,3))continue;const k=Math.floor(rnd()*5);spots[k].push([x,z,rnd()*TAU]);}   // single corals everywhere
   const col=new THREE.Color();

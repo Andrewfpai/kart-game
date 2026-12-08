@@ -93,6 +93,49 @@ JUNGLE EXPEDITION (new map)
   heights ("h"), jumps, gaps, a cave or a bridge.
 
 
+STORM GAUNTLET (new map) - a night race in a big storm by the sea. It gets wilder every lap!
+  - Old town: start between lit houses, shops, cafes and parked cars, under bunting and swinging lamps.
+  - Cliff road: the road is wet and shiny. Waves crash over the sea wall, and the wind pushes you sideways: steer into it (watch the orange wind sock). Look out for the striped barrel rolling across (a sign warns you).
+  - Hurricane flight: drive off the lighthouse cliff and grow wings. Fly through the gold rings for a boost. Lightning strikes near the rings: a RED ring warns you, so get out of it!
+  - PLUNGE into the shipwreck: you dive straight into the sea and swim THROUGH a sunken ship, past the cabins and the cargo hold. Follow the glowing arrows. On the way out a whale swims across ("Whale ahead!"); bump it and you slow down.
+  - BREACH onto the oil docks: you burst out of the water like a dolphin and fly onto the docks. Black patches with a rainbow shine are oil: very slippery. Two cranes swing containers across the road, so time it!
+  - Lightning hairpins: climb two tight hairpins past a viewpoint, a shrine and the church to the finish flags.
+  - Lap 1 is calm, lap 2 stormy, lap 3 is the peak: more rain, bigger waves, more spray and more lightning.
+
+ROAD SURFACES AND WEATHER (used on Storm Gauntlet)
+  - Wet road (dark and shiny): less grip, drifts slide longer.
+  - Oil (black, rainbow shine): very slippery for a moment, the back of the kart swings out. Steer the other way, or drive round it.
+  - Ice (pale blue): very slippery. Brake early, steer gently.
+  - Gravel and mud: slower and bumpy. Mud splashes your camera.
+  - Crosswind (a wind sign pops up): gusts push you sideways. Steer into the wind. It never slows you down.
+  - A small sign above your speed shows which surface you are on.
+  - Lightning lights up the whole track, and thunder shakes the camera. Rain hits the camera lens, and water splashes over it when you dive in or come out.
+  - Plunge and breach: on some tracks your plane dives straight into the sea and becomes a submarine (PLUNGE!), and later shoots out of the water and opens its wings (BREACH!). You keep your speed.
+  - Wind in the sky: arrows at the screen edge show the gusts, steer against them.
+  - Moving obstacles (whale, crane loads, rolling barrel) knock you and slow you a little. They never trap you.
+
+CAMERAS AND GHOST
+  - Press C to change the camera: Chase (normal), Far chase, Cockpit (you sit in the kart: your hands turn the wheel, a rev light fills up as you speed up and turns blue when you boost; you see your wings when you fly and the glass dome under water), Bumper (very low at the front).
+  - Hold B to look behind you. On a phone use the Cam and Back buttons.
+  - In the menu (Esc) you can turn on a small rear-view mirror at the top of the screen (off at first, it costs a little speed on slow computers).
+  - Ghost: in every solo race (Single race and Grand Prix) your best race on each track is saved as a see-through ghost kart. Next time it drives your best line, shows as a dashed blue ring on the minimap, and after each lap a sign says how far ahead (-) or behind (+) you are. It never bumps you and is not in the positions. Turn it off in the menu (Ghost: off). No ghost in party races.
+
+FLY & DIVE ZONES (new mechanic) + SKY & SEA (test map)
+  On some tracks the road ends at a glowing gate. Drive through it and your kart transforms!
+  - FLY (blue gate, "✈ FLY"): wings fold out and you fly.
+      Up arrow / W = climb, Down arrow / S = dive, Left / Right = turn. You keep flying forward by yourself.
+      Fly through the gold rings for a boost. Hit rings in a row for a bigger boost (RING x2, x3...).
+      Diving makes you faster. The drift key does a barrel roll (a quick sideways dodge).
+  - DIVE (sea-green gate, "⚓ DIVE"): your kart becomes a submarine.
+      Up = rise, Down = dive, Left / Right = turn.
+      Swim through the aqua bubble rings and the bubble current to go faster. Keep out of the kelp: it slows you down.
+      The drift key does a propeller dash.
+  - At the end you land, or come up out of the water, at full speed.
+  - Items: shields and turbos work in a zone. Rockets, bananas and oil wait until you are back on the road, then fire by themselves (a banana is dropped behind you).
+  - Press R in a zone to go back a few metres, still transformed.
+  - On a phone: gas = climb, brake = dive.
+  SKY & SEA: a short lap on a grassy headland. Ramp off a cliff and fly over a sea bay between white cliffs and sea stacks, land on the cliff top, then dive into a lagoon full of kelp and come up a sandy ramp.
+
 15 NEW MAPS (each in its own file: public\maps\<name>.js, pictures in public\assets\<name>\)
 
   SAVANNA SUNSET (new map)
@@ -160,15 +203,18 @@ JUNGLE EXPEDITION (new map)
         Container maze - between tall walls of stacked containers.
     Watch for the gulls, the tugboat and the big ships far out at sea.
 
-  ROOFTOP RUN (new map)
-    You race on the roofs of tall buildings, high above a busy city with cars driving in the streets far below.
-    - Three gap jumps over the streets between buildings. Keep your speed up, or you fall and lose time.
-    - A drop: the road ends at a roof edge and you fly down 8 m onto a lower roof.
+  ROOFTOP RUN (reworked)
+    You race on the roofs of tall buildings, high above a busy city, and right through some of them.
+    - Inside the buildings:
+        Office floor (NIMBUS AIR, floor 14): desks, screens, glass panels and big windows. At the far end a red sign says MIND THE DROP: you shoot out of the building and fall 8 m onto a lower roof.
+        Shopping mall (SKYLINE GALLERIA): a tall hall with a glass roof, two floors of shops (made-up names), escalators, plants and banners.
+        Car park (SKYPARK): a half spiral that climbs 6 m past parked cars and striped columns, then out onto the roof.
+    - Three gap jumps over the streets. Keep your speed up or you fall and lose time.
     - One split, pick a road:
-        Glass skybridge: a glass floor and glass walls, so you see straight down to the street.
+        Glass skyway: a glass tunnel with steel arches and a glass floor, so you see straight down to the street.
         Billboard ramp: a jump over an alley, past a giant "KART RACER" billboard.
-    - On the roofs: air-con units, water tanks, antennas with blinking red lights, skylights, a helipad, and billboards with made-up brands.
-    Look out: falling off a roof or missing a jump puts you back on the road. The glass bridge has no kerbs, just glass walls.
+    - On the roofs: air-con units, water tanks, blinking antennas, a helipad and billboards (made-up brands).
+    Look out: the screen gets a little brighter indoors, like your eyes adjusting. Falling off a roof or missing a jump puts you back on the road.
 
   CONSTRUCTION SITE (new map)
     A busy building site: gravel roads, dirt piles, excavators (one is digging), dump trucks, cement mixers,
